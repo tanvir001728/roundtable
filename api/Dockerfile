@@ -1,4 +1,4 @@
-FROM python:3.12-slim
+FROM python:3.12-slim AS app
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -19,3 +19,9 @@ COPY . .
 USER app
 EXPOSE 8000
 CMD ["sh", "docker-entrypoint.sh"]
+
+FROM app AS test
+USER root
+RUN uv sync --frozen --no-install-project
+USER app
+CMD ["pytest", "-q", "-p", "no:cacheprovider"]

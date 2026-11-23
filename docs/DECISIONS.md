@@ -20,8 +20,11 @@ What was chosen and why. The five decisions the brief asks about are marked brie
 | D17 | Meeting races | Compare-and-set; one active meeting per team |
 | D18 | No duplicate Issues (brief 4) | Partial unique index with ON CONFLICT |
 | D19 | Unchanging summaries (brief 5) | JSON snapshot written when the meeting ends |
+| D20 | "During the meeting" | The team's Issues solved and To-Dos created between the meeting's start and end |
 | D21 | Ratings | Attending Admins and Team Members, in Conclude, changeable until the end |
+| D23 | Report edge cases | Current week counted; current-quarter Rocks; plain-string sorting |
 | D28 | Frontend data | Client components with TanStack Query; types and a client generated from OpenAPI; react-hook-form with zod; npm |
+| D29 | Tests | pytest on real Postgres, Playwright in Docker, `make test` runs everything in Docker, CI on every push |
 | D24 | Seed and reset | Startup seeds only an empty database; `make seed` adds missing seed rows and `make reset` empties and reseeds, both on purpose; the rules report uses its own fresh database |
 
 ## Notes

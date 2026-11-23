@@ -1,4 +1,4 @@
-.PHONY: up down reset seed logs psql types
+.PHONY: up down reset seed logs psql types test
 
 up:
 	docker compose up --build
@@ -20,3 +20,6 @@ psql:
 
 types:
 	cd web && npx openapi-typescript http://localhost:8080/api/openapi.json -o lib/api-types.ts
+
+test:
+	docker compose run --rm --build api-test
