@@ -1,7 +1,12 @@
 import time
 from collections.abc import Callable
 from datetime import datetime, timedelta
-from typing import Protocol
+from functools import lru_cache
+from typing import Annotated, Protocol
+
+from fastapi import Depends
+
+from app.config import get_settings
 
 
 class Clock(Protocol):
@@ -24,3 +29,11 @@ class AnchoredClock:
 
     def now(self) -> datetime:
         return self._anchor + timedelta(seconds=self._monotonic() - self._started)
+
+
+@lru_cache
+def get_clock() -> Clock:
+    return AnchoredClock(get_settings().app_now)
+
+
+ClockDep = Annotated[Clock, Depends(get_clock)]

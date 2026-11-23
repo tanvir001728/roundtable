@@ -1,13 +1,14 @@
 from fastapi import APIRouter
-from sqlalchemy import select
 
+from app import models as m
+from app.access import teams_for
+from app.auth import CurrentUser
 from app.db import DbSession
-from app.models import Team
 from app.schemas import TeamOut
 
 router = APIRouter(prefix="/api", tags=["teams"])
 
 
 @router.get("/teams", response_model=list[TeamOut])
-def list_teams(db: DbSession) -> list[Team]:
-    return list(db.scalars(select(Team).order_by(Team.name)))
+def list_teams(user: CurrentUser, db: DbSession) -> list[m.Team]:
+    return teams_for(db, user)

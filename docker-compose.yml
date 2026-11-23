@@ -40,8 +40,15 @@ services:
       context: ./api
       target: test
     profiles: ["test"]
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-l10}:${POSTGRES_PASSWORD:-l10}@db:5432/l10_test
+      SESSION_SECRET: test-only-secret
+      SEED_PATH: /seed/seed.json
     volumes:
       - ./seed:/seed:ro
+    depends_on:
+      db:
+        condition: service_healthy
 
   web:
     build: ./web
