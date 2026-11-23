@@ -1,7 +1,18 @@
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 
 from app import errors
+from app.clock import get_clock
 from app.routers import auth, health, scorecard, teams
+
+
+@asynccontextmanager
+async def start_clock(app: FastAPI) -> AsyncIterator[None]:
+    get_clock()
+    yield
+
 
 app = FastAPI(
     title="Roundtable API",
@@ -9,6 +20,7 @@ app = FastAPI(
     docs_url="/api/docs",
     redoc_url=None,
     openapi_url="/api/openapi.json",
+    lifespan=start_clock,
 )
 errors.install(app)
 
