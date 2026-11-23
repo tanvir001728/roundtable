@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 
 from app import errors
-from app.routers import auth, health, teams
+from app.routers import auth, health, scorecard, teams
 
 app = FastAPI(
     title="Roundtable API",
@@ -15,3 +15,4 @@ errors.install(app)
 app.include_router(health.router)
 app.include_router(auth.router)
 app.include_router(teams.router)
+app.include_router(scorecard.router)
