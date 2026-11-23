@@ -16,9 +16,13 @@ What was chosen and why. The five decisions the brief asks about are marked brie
 | D10 | Sign-in | Seeded user picker, signed httpOnly cookie |
 | D11 | Authorization | One access check with levels; every query scoped by team; 404 or 403 |
 | D12 | Addresses | One origin through a Caddy gateway |
+| D24 | Seed and reset | Startup seeds only an empty database; `make seed` adds missing seed rows and `make reset` empties and reseeds, both on purpose; the rules report uses its own fresh database |
 
 ## Notes
 
 - **D2.** Sync code is the simplest to explain line by line, and the load here is small. The exception is the live stream. Each open tab holds a connection for the whole meeting and would tie up one of FastAPI's ~40 worker threads, so the stream endpoint and the Postgres listener are async.
 - **D12.** Separate URLs with CORS would work in a browser on the host, because cookies ignore ports. They break inside the Playwright container. There the web app and the API are different hosts (`web`, `api`), so the browser treats them as different sites and refuses the `SameSite=Lax` session cookie. Next.js rewrites would also give one origin, but they can buffer the live stream.
+- **D24.** A restart never changes data. A seed that ran on every start would bring back a seeded score someone had cleared, because clearing a score deletes its row (D8).
+- **Ports.** Only the gateway's 8080 is published. The database has no host port, so nothing can clash with other software on the machine; `make psql` opens a SQL prompt.
+- **Container user.** The API runs as a non-root user.
 - **Naming.** The product is called Roundtable. It avoids Ninety's and EOS's brand names; their terms appear only as feature names, such as Scorecard, Rocks and IDS.

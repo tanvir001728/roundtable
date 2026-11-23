@@ -1,0 +1,47 @@
+name: roundtable
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-l10}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-l10}
+      POSTGRES_DB: ${POSTGRES_DB:-l10}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  api:
+    build: ./api
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-l10}:${POSTGRES_PASSWORD:-l10}@db:5432/${POSTGRES_DB:-l10}
+      APP_NOW: ${APP_NOW:-2026-11-11T15:00:00Z}
+      SESSION_SECRET: ${SESSION_SECRET:-dev-only-secret-change-me}
+      SEED_PATH: /seed/seed.json
+    volumes:
+      - ./seed:/seed:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health', timeout=2)"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+
+  gateway:
+    image: caddy:2.8-alpine
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./gateway/Caddyfile:/etc/caddy/Caddyfile:ro
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  db-data:
