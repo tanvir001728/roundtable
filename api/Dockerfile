@@ -23,5 +23,6 @@ CMD ["sh", "docker-entrypoint.sh"]
 FROM app AS test
 USER root
 RUN uv sync --frozen --no-install-project
+ENV PYTEST_ADDOPTS="-p no:cacheprovider"
 USER app
-CMD ["pytest", "-q", "-p", "no:cacheprovider"]
+CMD ["pytest", "-q"]
