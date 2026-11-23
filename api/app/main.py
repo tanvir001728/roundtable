@@ -1,17 +1,24 @@
+import asyncio
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 
 from fastapi import FastAPI
 
-from app import errors
+from app import errors, events
 from app.clock import get_clock
-from app.routers import auth, health, issues, rocks, scorecard, teams, todos
+from app.config import get_settings
+from app.routers import auth, health, issues, meetings, rocks, scorecard, teams, todos
+from app.routers import events as event_stream
 
 
 @asynccontextmanager
-async def start_clock(app: FastAPI) -> AsyncIterator[None]:
+async def startup(app: FastAPI) -> AsyncIterator[None]:
     get_clock()
+    listener = asyncio.create_task(events.listen(get_settings().database_url))
     yield
+    listener.cancel()
+    with suppress(asyncio.CancelledError):
+        await listener
 
 
 app = FastAPI(
@@ -20,14 +27,9 @@ app = FastAPI(
     docs_url="/api/docs",
     redoc_url=None,
     openapi_url="/api/openapi.json",
-    lifespan=start_clock,
+    lifespan=startup,
 )
 errors.install(app)
 
-app.include_router(health.router)
-app.include_router(auth.router)
-app.include_router(teams.router)
-app.include_router(scorecard.router)
-app.include_router(issues.router)
-app.include_router(todos.router)
-app.include_router(rocks.router)
+for router in (health, auth, teams, scorecard, issues, todos, rocks, meetings, event_stream):
+    app.include_router(router.router)

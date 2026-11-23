@@ -5,7 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from app import issues
+from app import events, issues
 from app import models as m
 from app.access import CanRead, CanWrite
 from app.clock import ClockDep
@@ -106,6 +106,7 @@ def save_score(
         },
     )
     db.execute(stmt)
+    events.notify(db, access.team.id, "scores")
     db.commit()
 
     return CellOut(
@@ -125,6 +126,7 @@ def clear_score(
     score = db.get(m.Score, (measurable.id, week_start))
     if score is not None:
         db.delete(score)
+        events.notify(db, access.team.id, "scores")
         db.commit()
     return Response(status_code=204)
 
@@ -153,5 +155,8 @@ def make_issue(
     issue, created = issues.open_issue_for_cell(
         db, access.team.id, measurable, week_start, access.user.id, now
     )
+    if created:
+        events.notify(db, access.team.id, "issues")
+    db.commit()
     response.status_code = 201 if created else 200
     return issues.to_out(issue, db.get(m.User, issue.owner_id))

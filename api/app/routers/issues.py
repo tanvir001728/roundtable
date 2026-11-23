@@ -5,7 +5,7 @@ from fastapi import APIRouter
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app import issues
+from app import events, issues
 from app import models as m
 from app.access import CanRead, CanWrite, eligible_owners
 from app.clock import ClockDep
@@ -60,6 +60,7 @@ def create_issue(access: CanWrite, body: IssueIn, db: DbSession, clock: ClockDep
         created_at=clock.now(),
     )
     db.add(issue)
+    events.notify(db, access.team.id, "issues")
     db.commit()
     return issues.to_out(issue, access.user)
 
@@ -69,6 +70,7 @@ def set_priority(access: CanWrite, issue_id: str, body: PriorityIn, db: DbSessio
     issue = _issue(db, access.team.id, issue_id)
     _unsolved(issue)
     issue.priority = body.priority
+    events.notify(db, access.team.id, "issues")
     db.commit()
     return issues.to_out(issue, db.get(m.User, issue.owner_id))
 
@@ -79,6 +81,7 @@ def solve_issue(access: CanWrite, issue_id: str, body: SolveIn, db: DbSession, c
     _unsolved(issue)
     issue.solved_at = clock.now()
     issue.resolution_note = body.resolution_note
+    events.notify(db, access.team.id, "issues")
     db.commit()
     return issues.to_out(issue, db.get(m.User, issue.owner_id))
 
@@ -101,6 +104,7 @@ def add_todo(access: CanWrite, issue_id: str, body: TodoIn, db: DbSession, clock
         source_issue_id=issue.id,
     )
     db.add(todo)
+    events.notify(db, access.team.id, "todos")
     db.commit()
     return TodoOut(
         id=todo.id,

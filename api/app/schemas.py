@@ -1,6 +1,6 @@
 from datetime import UTC, date, datetime
 from decimal import Decimal
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, PlainSerializer, StringConstraints
 
@@ -164,3 +164,34 @@ class RockOut(BaseModel):
     status: str
     progress_percent: int
     milestones: list[MilestoneOut]
+
+
+Section = Literal["scorecard", "ids", "conclude"]
+
+
+class RatingOut(BaseModel):
+    user_id: str
+    rating: int
+
+
+class MeetingStateOut(BaseModel):
+    id: str
+    team_id: str
+    facilitator: PersonOut
+    section: Section | None
+    section_started_at: UtcDatetime | None
+    section_minutes: dict[str, int]
+    started_at: UtcDatetime
+    ended_at: UtcDatetime | None
+    attendees: list[UserOut]
+    ratings: list[RatingOut]
+    average_rating: Decimal | None
+    server_time: UtcDatetime
+
+
+class AdvanceIn(BaseModel):
+    from_section: Section
+
+
+class RatingIn(BaseModel):
+    rating: Annotated[int, Field(ge=1, le=10)]

@@ -39,8 +39,13 @@ def db(database: None) -> Iterator[Session]:
 
 
 @pytest.fixture
-def client(db: Session) -> Iterator[TestClient]:
-    app.dependency_overrides[get_clock] = lambda: FixedClock(APP_NOW)
+def clock() -> FixedClock:
+    return FixedClock(APP_NOW)
+
+
+@pytest.fixture
+def client(db: Session, clock: FixedClock) -> Iterator[TestClient]:
+    app.dependency_overrides[get_clock] = lambda: clock
     with TestClient(app) as test_client:
         yield test_client
     app.dependency_overrides.clear()

@@ -32,7 +32,6 @@ def open_issue_for_cell(
         .returning(m.Issue.id)
     )
     new_id = db.execute(stmt).scalar_one_or_none()
-    db.commit()
     if new_id is not None:
         return db.get(m.Issue, new_id), True
     existing = db.scalars(

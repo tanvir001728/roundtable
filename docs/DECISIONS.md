@@ -16,6 +16,9 @@ What was chosen and why. The five decisions the brief asks about are marked brie
 | D10 | Sign-in | Seeded user picker, signed httpOnly cookie |
 | D11 | Authorization | One access check with levels; every query scoped by team; 404 or 403 |
 | D12 | Addresses | One origin through a Caddy gateway |
+| D13 | Live transport (brief 3) | Server-sent events |
+| D14 | Event fan-out | Postgres LISTEN and NOTIFY |
+| D15 | Event content | Change hints; full state for the meeting |
 | D16 | Meeting state (brief 3) | Stored in Postgres; browsers draw the timer from server time |
 | D17 | Meeting races | Compare-and-set; one active meeting per team |
 | D18 | No duplicate Issues (brief 4) | Partial unique index with ON CONFLICT |

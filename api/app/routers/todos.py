@@ -4,8 +4,8 @@ from fastapi import APIRouter
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app import events, todos
 from app import models as m
-from app import todos
 from app.access import CanRead, CanWrite
 from app.clock import ClockDep
 from app.company import company_zone
@@ -50,6 +50,7 @@ def mark_done(access: CanWrite, todo_id: str, db: DbSession, clock: ClockDep) ->
     now = clock.now()
     if todo.done_at is None:
         todo.done_at = now
+        events.notify(db, access.team.id, "todos")
         db.commit()
     return todos.to_out(todo, db.get(m.User, todo.owner_id), local_day(now, company_zone(db)))
 
@@ -59,5 +60,6 @@ def undo_done(access: CanWrite, todo_id: str, db: DbSession, clock: ClockDep) ->
     todo = _todo(db, access.team.id, todo_id)
     if todo.done_at is not None:
         todo.done_at = None
+        events.notify(db, access.team.id, "todos")
         db.commit()
     return todos.to_out(todo, db.get(m.User, todo.owner_id), local_day(clock.now(), company_zone(db)))
