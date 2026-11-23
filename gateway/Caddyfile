@@ -3,6 +3,6 @@
         reverse_proxy api:8000
     }
     handle {
-        respond "Roundtable API. Docs at /api/docs." 200
+        reverse_proxy web:3000
     }
 }

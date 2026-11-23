@@ -21,6 +21,7 @@ What was chosen and why. The five decisions the brief asks about are marked brie
 | D18 | No duplicate Issues (brief 4) | Partial unique index with ON CONFLICT |
 | D19 | Unchanging summaries (brief 5) | JSON snapshot written when the meeting ends |
 | D21 | Ratings | Attending Admins and Team Members, in Conclude, changeable until the end |
+| D28 | Frontend data | Client components with TanStack Query; types and a client generated from OpenAPI; react-hook-form with zod; npm |
 | D24 | Seed and reset | Startup seeds only an empty database; `make seed` adds missing seed rows and `make reset` empties and reseeds, both on purpose; the rules report uses its own fresh database |
 
 ## Notes
