@@ -1,9 +1,15 @@
-from datetime import date
+from datetime import UTC, date, datetime
 from decimal import Decimal
+from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, PlainSerializer
 
 from app.rules import Status
+
+UtcDatetime = Annotated[
+    datetime,
+    PlainSerializer(lambda value: value.astimezone(UTC).isoformat().replace("+00:00", "Z"), return_type=str),
+]
 
 
 class TeamOut(BaseModel):
@@ -73,3 +79,19 @@ class ScorecardOut(BaseModel):
 
 class ScoreIn(BaseModel):
     value: Decimal = Field(allow_inf_nan=False)
+
+
+class SourceOut(BaseModel):
+    measurable_id: str
+    week_start: date
+
+
+class IssueOut(BaseModel):
+    id: str
+    title: str
+    owner: PersonOut
+    priority: int | None
+    created_at: UtcDatetime
+    solved_at: UtcDatetime | None
+    resolution_note: str | None
+    source: SourceOut | None

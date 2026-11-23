@@ -5,6 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
+from app import issues
 from app import models as m
 from app.access import CanRead, CanWrite
 from app.clock import ClockDep
@@ -12,7 +13,7 @@ from app.company import company_zone
 from app.db import DbSession
 from app.errors import ApiError
 from app.rules import goal_of, measurable_status
-from app.schemas import CellOut, GoalOut, PersonOut, ScorecardOut, ScorecardRowOut, ScoreIn
+from app.schemas import CellOut, GoalOut, IssueOut, PersonOut, ScorecardOut, ScorecardRowOut, ScoreIn
 from app.timeutil import current_week, week_window
 
 router = APIRouter(prefix="/api/teams/{team_id}", tags=["scorecard"])
@@ -126,3 +127,31 @@ def clear_score(
         db.delete(score)
         db.commit()
     return Response(status_code=204)
+
+
+@router.post(
+    "/measurables/{measurable_id}/weeks/{week_start}/issue",
+    response_model=IssueOut,
+    status_code=201,
+    responses={
+        200: {"model": IssueOut, "description": "The cell already had an open Issue, which is returned"}
+    },
+)
+def make_issue(
+    access: CanWrite, measurable_id: str, week_start: date, response: Response, db: DbSession, clock: ClockDep
+) -> IssueOut:
+    zone, now = company_zone(db), clock.now()
+    measurable = _measurable(db, access.team.id, measurable_id)
+    _editable_week(week_start, week_window(now, zone))
+    score = db.get(m.Score, (measurable.id, week_start))
+    status = measurable_status(
+        goal_of(measurable), score.value if score else None, week_start, current_week(now, zone)
+    )
+    if status != "off_track":
+        raise ApiError(409, "not_off_track", "Only an off-track cell can be made an Issue.")
+
+    issue, created = issues.open_issue_for_cell(
+        db, access.team.id, measurable, week_start, access.user.id, now
+    )
+    response.status_code = 201 if created else 200
+    return issues.to_out(issue, db.get(m.User, issue.owner_id))
