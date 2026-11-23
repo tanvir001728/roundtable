@@ -5,7 +5,7 @@ from fastapi import FastAPI
 
 from app import errors
 from app.clock import get_clock
-from app.routers import auth, health, scorecard, teams
+from app.routers import auth, health, issues, rocks, scorecard, teams, todos
 
 
 @asynccontextmanager
@@ -28,3 +28,6 @@ app.include_router(health.router)
 app.include_router(auth.router)
 app.include_router(teams.router)
 app.include_router(scorecard.router)
+app.include_router(issues.router)
+app.include_router(todos.router)
+app.include_router(rocks.router)

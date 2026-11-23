@@ -2,9 +2,13 @@ from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field, PlainSerializer
+from pydantic import BaseModel, ConfigDict, Field, PlainSerializer, StringConstraints
 
 from app.rules import Status
+
+Title = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+Note = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
+Priority = Annotated[int, Field(ge=1, le=5)]
 
 UtcDatetime = Annotated[
     datetime,
@@ -95,3 +99,68 @@ class IssueOut(BaseModel):
     solved_at: UtcDatetime | None
     resolution_note: str | None
     source: SourceOut | None
+
+
+class IssueIn(BaseModel):
+    title: Title
+    priority: Priority | None = None
+
+
+class PriorityIn(BaseModel):
+    priority: Priority | None
+
+
+class SolveIn(BaseModel):
+    resolution_note: Note
+
+
+class TodoIn(BaseModel):
+    title: Title
+    owner_id: str
+
+
+class TodoOut(BaseModel):
+    id: str
+    title: str
+    owner: PersonOut
+    due_date: date
+    created_at: UtcDatetime
+    done_at: UtcDatetime | None
+    source_issue_id: str | None
+    overdue: bool
+
+
+class CompletionOut(BaseModel):
+    due: int
+    done: int
+    rate_percent: int
+    meets_target: bool
+
+
+class WeekCompletionOut(BaseModel):
+    week: date
+    completion: CompletionOut | None
+
+
+class TodoListOut(BaseModel):
+    todos: list[TodoOut]
+    last_closed_week: WeekCompletionOut
+
+
+class MilestoneOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    title: str
+    due_date: date
+    done: bool
+
+
+class RockOut(BaseModel):
+    id: str
+    title: str
+    owner: PersonOut
+    quarter: str
+    status: str
+    progress_percent: int
+    milestones: list[MilestoneOut]
