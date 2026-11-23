@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Node
+node_modules/
+.next/
+out/
+
+# Playwright
+test-results/
+playwright-report/
+blob-report/
+
+# Local settings and OS files
+.env
+.DS_Store
