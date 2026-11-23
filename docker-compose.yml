@@ -40,6 +40,8 @@ services:
       context: ./api
       target: test
     profiles: ["test"]
+    volumes:
+      - ./seed:/seed:ro
 
   web:
     build: ./web
