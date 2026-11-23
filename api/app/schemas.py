@@ -22,3 +22,16 @@ class MeOut(UserOut):
 
 class LoginIn(BaseModel):
     user_id: str
+
+
+class PersonOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    name: str
+
+
+class TeamDetailOut(TeamOut):
+    members: list[UserOut]
+    eligible_owners: list[PersonOut]
+    can_write: bool
