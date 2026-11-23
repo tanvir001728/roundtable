@@ -16,6 +16,11 @@ What was chosen and why. The five decisions the brief asks about are marked brie
 | D10 | Sign-in | Seeded user picker, signed httpOnly cookie |
 | D11 | Authorization | One access check with levels; every query scoped by team; 404 or 403 |
 | D12 | Addresses | One origin through a Caddy gateway |
+| D16 | Meeting state (brief 3) | Stored in Postgres; browsers draw the timer from server time |
+| D17 | Meeting races | Compare-and-set; one active meeting per team |
+| D18 | No duplicate Issues (brief 4) | Partial unique index with ON CONFLICT |
+| D19 | Unchanging summaries (brief 5) | JSON snapshot written when the meeting ends |
+| D21 | Ratings | Attending Admins and Team Members, in Conclude, changeable until the end |
 | D24 | Seed and reset | Startup seeds only an empty database; `make seed` adds missing seed rows and `make reset` empties and reseeds, both on purpose; the rules report uses its own fresh database |
 
 ## Notes
@@ -23,6 +28,9 @@ What was chosen and why. The five decisions the brief asks about are marked brie
 - **D2.** Sync code is the simplest to explain line by line, and the load here is small. The exception is the live stream. Each open tab holds a connection for the whole meeting and would tie up one of FastAPI's ~40 worker threads, so the stream endpoint and the Postgres listener are async.
 - **D12.** Separate URLs with CORS would work in a browser on the host, because cookies ignore ports. They break inside the Playwright container. There the web app and the API are different hosts (`web`, `api`), so the browser treats them as different sites and refuses the `SameSite=Lax` session cookie. Next.js rewrites would also give one origin, but they can buffer the live stream.
 - **D24.** A restart never changes data. A seed that ran on every start would bring back a seeded score someone had cleared, because clearing a score deletes its row (D8).
+- **Seeded rows.** Edit history the seed doesn't have stays empty: a seeded score's `updated_at` and `updated_by`, and a seeded rating's `updated_at`. A check keeps a score's two fields set together. Attendance the seed does have gets the meeting's start as `joined_at`.
+- **Summaries.** The rule that an ended meeting always has a summary arrives in a second migration, together with the code that computes summaries, because the seeded meetings need theirs first.
+- **Migrations.** Written by hand as the single source of truth for constraints, because Alembic's autogenerate misses partial indexes and some checks. `app/models.py` holds only columns and keys.
 - **Ports.** Only the gateway's 8080 is published. The database has no host port, so nothing can clash with other software on the machine; `make psql` opens a SQL prompt.
 - **Container user.** The API runs as a non-root user.
 - **Naming.** The product is called Roundtable. It avoids Ninety's and EOS's brand names; their terms appear only as feature names, such as Scorecard, Rocks and IDS.
