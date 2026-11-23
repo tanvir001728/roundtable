@@ -1,4 +1,4 @@
-.PHONY: up down reset seed logs psql
+.PHONY: up down reset seed logs psql types
 
 up:
 	docker compose up --build
@@ -17,3 +17,6 @@ logs:
 
 psql:
 	docker compose exec db sh -c 'psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"'
+
+types:
+	cd web && npx openapi-typescript http://localhost:8080/api/openapi.json -o lib/api-types.ts
