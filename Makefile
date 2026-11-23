@@ -1,4 +1,4 @@
-.PHONY: up down reset seed logs psql types test
+.PHONY: up down reset seed logs psql types test report
 
 up:
 	docker compose up --build
@@ -23,3 +23,6 @@ types:
 
 test:
 	docker compose run --rm --build api-test
+
+report:
+	@docker compose exec -T api python -m app.report $(if $(APP_NOW),--now $(APP_NOW)) < /dev/null
