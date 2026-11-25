@@ -1,14 +1,12 @@
 "use client";
 
 import { CalendarClock } from "lucide-react";
-import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 
 import { IssuesAndTodos } from "@/components/issues-and-todos";
 import { ScorecardSection } from "@/components/scorecard/scorecard-section";
-import { TodosSection } from "@/components/todos/todos-section";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -22,8 +20,10 @@ import {
 } from "@/lib/queries";
 
 import { Agenda } from "./agenda";
+import { Conclude } from "./conclude";
 import { Attendees } from "./attendees";
 import { FacilitatorControls } from "./facilitator-controls";
+import { MeetingSummaryView } from "./meeting-summary";
 import { MeetingTimer } from "./meeting-timer";
 
 export function MeetingPage() {
@@ -54,7 +54,7 @@ export function MeetingPage() {
       />
     );
   }
-  if (finished) return <MeetingEnded teamId={teamId} meeting={finished} />;
+  if (finished) return <MeetingSummaryView teamId={teamId} teamName={team.data.name} meeting={finished} />;
   return <NoMeeting teamId={teamId} teamName={team.data.name} canWrite={canWrite} />;
 }
 
@@ -105,7 +105,7 @@ function LiveMeeting({ teamId, teamName, meeting, receivedAt, canWrite }: LivePr
       </Card>
       {meeting.section === "scorecard" && <ScorecardSection teamId={teamId} canWrite={canWrite} inMeeting />}
       {meeting.section === "ids" && <IssuesAndTodos teamId={teamId} canWrite={canWrite} />}
-      {meeting.section === "conclude" && <TodosSection teamId={teamId} canWrite={canWrite} />}
+      {meeting.section === "conclude" && <Conclude teamId={teamId} meeting={meeting} canWrite={canWrite} />}
     </div>
   );
 }
@@ -130,20 +130,6 @@ function NoMeeting({ teamId, teamName, canWrite }: { teamId: string; teamName: s
             Start meeting
           </Button>
         )}
-      </CardContent>
-    </Card>
-  );
-}
-
-function MeetingEnded({ teamId, meeting }: { teamId: string; meeting: Meeting }) {
-  return (
-    <Card>
-      <CardContent className="flex flex-col items-start gap-3 py-6">
-        <h1 className="text-2xl font-bold tracking-tight">The meeting has ended</h1>
-        <p className="text-muted-foreground">Facilitated by {meeting.facilitator.name}.</p>
-        <Button variant="outline" asChild>
-          <Link href={`/teams/${teamId}`}>Back to the Team page</Link>
-        </Button>
       </CardContent>
     </Card>
   );

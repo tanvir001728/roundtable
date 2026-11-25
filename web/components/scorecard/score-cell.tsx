@@ -17,7 +17,7 @@ export const STATUS_STYLES = {
   pending: "bg-pending text-muted-foreground",
 } as const;
 
-const STATUS_LABELS = { on_track: "on track", off_track: "off track", pending: "pending" } as const;
+export const STATUS_LABELS = { on_track: "on track", off_track: "off track", pending: "pending" } as const;
 const NUMBER = /^-?\d+(\.\d+)?$/;
 
 type Move = 1 | -1;

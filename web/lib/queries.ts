@@ -228,3 +228,34 @@ export const useEndMeeting = (teamId: string) =>
       }),
     ),
   );
+
+export const useRateMeeting = (teamId: string) =>
+  useMeetingAction(teamId, ({ meetingId, rating }: { meetingId: string; rating: number }) =>
+    unwrap(
+      api.PUT("/api/teams/{team_id}/meetings/{meeting_id}/rating", {
+        params: { path: { team_id: teamId, meeting_id: meetingId } },
+        body: { rating },
+      }),
+    ),
+  );
+
+export type MeetingSummary = {
+  scorecard_week: string;
+  measurable_status: Record<string, Schemas["CellOut"]["status"]>;
+  issues_solved: string[];
+  todos_created: string[];
+  attendee_ids: string[];
+  rating: number | null;
+};
+
+export const useMeetingSummary = (teamId: string, meetingId: string) =>
+  useQuery({
+    queryKey: ["meeting-summary", teamId, meetingId],
+    queryFn: async () =>
+      (await unwrap(
+        api.GET("/api/teams/{team_id}/meetings/{meeting_id}/summary", {
+          params: { path: { team_id: teamId, meeting_id: meetingId } },
+        }),
+      )) as MeetingSummary,
+    staleTime: Infinity,
+  });
