@@ -18,11 +18,13 @@ export class ApiError extends Error {
 
 type Result<T> = { data?: T; error?: unknown; response: Response };
 
+export function toApiError(response: Response, error: unknown): ApiError {
+  const problem = (error ?? {}) as { code?: string; detail?: string };
+  return new ApiError(response.status, problem.code, problem.detail ?? response.statusText);
+}
+
 export async function unwrap<T>(request: Promise<Result<T>>): Promise<T> {
   const { data, error, response } = await request;
-  if (!response.ok) {
-    const problem = (error ?? {}) as { code?: string; detail?: string };
-    throw new ApiError(response.status, problem.code, problem.detail ?? response.statusText);
-  }
+  if (!response.ok) throw toApiError(response, error);
   return data as T;
 }
