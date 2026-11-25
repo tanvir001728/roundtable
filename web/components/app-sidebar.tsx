@@ -4,6 +4,7 @@ import { Check, ChevronsUpDown, LayoutDashboard, LogOut } from "lucide-react";
 import Link from "next/link";
 import { useParams, usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
+import { toast } from "sonner";
 
 import { Brand } from "@/components/brand";
 import { ROLE_LABELS } from "@/components/role-badge";
@@ -172,7 +173,12 @@ function AccountMenu({ me, compact }: { me: Me; compact?: boolean }) {
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem
-          onSelect={() => signOut.mutate(undefined, { onSuccess: () => router.replace("/") })}
+          onSelect={() =>
+            signOut.mutate(undefined, {
+              onSuccess: () => router.replace("/"),
+              onError: () => toast.error("Couldn't sign you out. Try again."),
+            })
+          }
         >
           <LogOut />
           Sign out

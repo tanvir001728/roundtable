@@ -3,6 +3,7 @@
 import { ChevronRight } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
+import { toast } from "sonner";
 
 import { Brand } from "@/components/brand";
 import { RoleBadge } from "@/components/role-badge";
@@ -36,7 +37,9 @@ export function SignIn() {
           <li key={user.id}>
             <button
               type="button"
-              onClick={() => signIn.mutate(user.id)}
+              onClick={() =>
+                signIn.mutate(user.id, { onError: () => toast.error("Couldn't sign you in. Try again.") })
+              }
               disabled={signIn.isPending}
               className="flex w-full items-center gap-3 px-4 py-3 text-left outline-none hover:bg-muted/60 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset disabled:opacity-50"
             >
