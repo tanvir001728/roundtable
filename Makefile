@@ -1,4 +1,4 @@
-.PHONY: up down reset seed logs psql types test report
+.PHONY: up down reset seed logs psql types test report dev
 
 up:
 	docker compose up --build
@@ -26,3 +26,7 @@ test:
 
 report:
 	@docker compose exec -T api python -m app.report $(if $(APP_NOW),--now $(APP_NOW)) < /dev/null
+
+dev:
+	WEB_UPSTREAM=host.docker.internal:3000 docker compose up -d gateway
+	cd web && npm run dev
