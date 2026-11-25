@@ -460,6 +460,8 @@ export interface components {
             status: "on_track" | "off_track" | "pending";
             /** Open Issue Id */
             open_issue_id: string | null;
+            /** Version */
+            version: number | null;
         };
         /** CompletionOut */
         CompletionOut: {
@@ -511,6 +513,8 @@ export interface components {
             /** Resolution Note */
             resolution_note: string | null;
             source: components["schemas"]["SourceOut"] | null;
+            /** Version */
+            version: number;
         };
         /** LoginIn */
         LoginIn: {
@@ -581,6 +585,8 @@ export interface components {
         PriorityIn: {
             /** Priority */
             priority: number | null;
+            /** Version */
+            version: number;
         };
         /** RatingIn */
         RatingIn: {
@@ -614,6 +620,8 @@ export interface components {
         ScoreIn: {
             /** Value */
             value: number | string;
+            /** Version */
+            version: number | null;
         };
         /** ScorecardOut */
         ScorecardOut: {
@@ -1020,7 +1028,9 @@ export interface operations {
     };
     clear_score_api_teams__team_id__measurables__measurable_id__scores__week_start__delete: {
         parameters: {
-            query?: never;
+            query: {
+                version: number;
+            };
             header?: never;
             path: {
                 measurable_id: string;

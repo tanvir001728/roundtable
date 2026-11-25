@@ -4,11 +4,23 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import Boolean, Date, DateTime, FetchedValue, ForeignKey, Numeric, SmallInteger, Text
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    Date,
+    DateTime,
+    FetchedValue,
+    ForeignKey,
+    Numeric,
+    Sequence,
+    SmallInteger,
+    Text,
+)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 UTC_TIMESTAMP = DateTime(timezone=True)
+EDIT_VERSIONS = Sequence("edit_versions")
 
 
 class Base(DeclarativeBase):
@@ -64,6 +76,7 @@ class Score(Base):
     value: Mapped[Decimal] = mapped_column(Numeric)
     updated_at: Mapped[datetime | None] = mapped_column(UTC_TIMESTAMP)
     updated_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"))
+    version: Mapped[int] = mapped_column(BigInteger, server_default=FetchedValue())
 
 
 class Rock(Base):
@@ -97,6 +110,7 @@ class Issue(Base):
     resolution_note: Mapped[str | None] = mapped_column(Text)
     source_measurable_id: Mapped[str | None] = mapped_column(Text)
     source_week_start: Mapped[date | None] = mapped_column(Date)
+    version: Mapped[int] = mapped_column(BigInteger, server_default=FetchedValue())
 
 
 class Todo(Base):

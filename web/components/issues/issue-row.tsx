@@ -43,7 +43,10 @@ export function IssueRow({ teamId, issue, canWrite, form, onOpen, onClose }: Pro
           priority={issue.priority}
           disabled={setPriority.isPending}
           onChange={(priority) =>
-            setPriority.mutate({ issueId: issue.id, priority }, { onError: (e) => toast.error(e.message) })
+            setPriority.mutate(
+              { issueId: issue.id, priority, version: issue.version },
+              { onError: (e) => toast.error(e.message) },
+            )
           }
         />
       ) : (

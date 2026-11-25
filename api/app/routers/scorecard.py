@@ -1,7 +1,7 @@
 from datetime import date
 
 from fastapi import APIRouter, Response
-from sqlalchemy import select
+from sqlalchemy import delete, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -35,6 +35,17 @@ def _measurable(db: Session, team_id: str, measurable_id: str) -> m.Measurable:
     return measurable
 
 
+def _conflict(db: Session, measurable_id: str, week_start: date) -> ApiError:
+    current = db.get(m.Score, (measurable_id, week_start))
+    if current is None:
+        detail = "This score was cleared while you were editing, so yours wasn't saved."
+    else:
+        editor = db.get(m.User, current.updated_by) if current.updated_by else None
+        who = editor.name if editor else "Someone"
+        detail = f"{who} changed this score to {current.value} while you were editing, so yours wasn't saved."
+    return ApiError(409, "edit_conflict", detail)
+
+
 def _editable_week(week_start: date, weeks: list[date]) -> None:
     if week_start.weekday() != 0:
         raise ApiError(422, "not_a_monday", "A week is named by its Monday.")
@@ -50,7 +61,7 @@ def get_scorecard(access: CanRead, db: DbSession, clock: ClockDep) -> ScorecardO
         db.scalars(select(m.Measurable).where(m.Measurable.team_id == access.team.id)), key=lambda x: x.id
     )
     scores = {
-        (s.measurable_id, s.week_start): s.value
+        (s.measurable_id, s.week_start): s
         for s in db.scalars(select(m.Score).where(m.Score.measurable_id.in_([x.id for x in measurables])))
     }
     open_issues = _open_issues(db, access.team.id)
@@ -60,15 +71,19 @@ def get_scorecard(access: CanRead, db: DbSession, clock: ClockDep) -> ScorecardO
 
     rows = []
     for x in measurables:
-        cells = [
-            CellOut(
-                week=week,
-                value=scores.get((x.id, week)),
-                status=measurable_status(goal_of(x), scores.get((x.id, week)), week, this_week),
-                open_issue_id=open_issues.get((x.id, week)),
+        cells = []
+        for week in weeks:
+            score = scores.get((x.id, week))
+            value = score.value if score else None
+            cells.append(
+                CellOut(
+                    week=week,
+                    value=value,
+                    status=measurable_status(goal_of(x), value, week, this_week),
+                    open_issue_id=open_issues.get((x.id, week)),
+                    version=score.version if score else None,
+                )
             )
-            for week in weeks
-        ]
         rows.append(
             ScorecardRowOut(
                 id=x.id,
@@ -90,22 +105,27 @@ def save_score(
     measurable = _measurable(db, access.team.id, measurable_id)
     _editable_week(week_start, week_window(now, zone))
 
-    stmt = insert(m.Score).values(
-        measurable_id=measurable.id,
-        week_start=week_start,
-        value=body.value,
-        updated_at=now,
-        updated_by=access.user.id,
-    )
-    stmt = stmt.on_conflict_do_update(
-        index_elements=[m.Score.measurable_id, m.Score.week_start],
-        set_={
-            "value": stmt.excluded.value,
-            "updated_at": stmt.excluded.updated_at,
-            "updated_by": stmt.excluded.updated_by,
-        },
-    )
-    db.execute(stmt)
+    fields = {"value": body.value, "updated_at": now, "updated_by": access.user.id}
+    if body.version is None:
+        stmt = (
+            insert(m.Score)
+            .values(measurable_id=measurable.id, week_start=week_start, **fields)
+            .on_conflict_do_nothing(index_elements=[m.Score.measurable_id, m.Score.week_start])
+        )
+    else:
+        stmt = (
+            update(m.Score)
+            .where(
+                m.Score.measurable_id == measurable.id,
+                m.Score.week_start == week_start,
+                m.Score.version == body.version,
+            )
+            .values(**fields, version=m.EDIT_VERSIONS.next_value())
+        )
+    version = db.execute(stmt.returning(m.Score.version)).scalar_one_or_none()
+    if version is None:
+        db.rollback()
+        raise _conflict(db, measurable.id, week_start)
     events.notify(db, access.team.id, "scores")
     db.commit()
 
@@ -114,20 +134,32 @@ def save_score(
         value=body.value,
         status=measurable_status(goal_of(measurable), body.value, week_start, current_week(now, zone)),
         open_issue_id=_open_issues(db, access.team.id).get((measurable.id, week_start)),
+        version=version,
     )
 
 
 @router.delete("/measurables/{measurable_id}/scores/{week_start}", status_code=204)
 def clear_score(
-    access: CanWrite, measurable_id: str, week_start: date, db: DbSession, clock: ClockDep
+    access: CanWrite, measurable_id: str, week_start: date, version: int, db: DbSession, clock: ClockDep
 ) -> Response:
     measurable = _measurable(db, access.team.id, measurable_id)
     _editable_week(week_start, week_window(clock.now(), company_zone(db)))
-    score = db.get(m.Score, (measurable.id, week_start))
-    if score is not None:
-        db.delete(score)
-        events.notify(db, access.team.id, "scores")
-        db.commit()
+    cleared = db.execute(
+        delete(m.Score)
+        .where(
+            m.Score.measurable_id == measurable.id,
+            m.Score.week_start == week_start,
+            m.Score.version == version,
+        )
+        .returning(m.Score.version)
+    ).scalar_one_or_none()
+    if cleared is None:
+        db.rollback()
+        if db.get(m.Score, (measurable.id, week_start)) is None:
+            return Response(status_code=204)
+        raise _conflict(db, measurable.id, week_start)
+    events.notify(db, access.team.id, "scores")
+    db.commit()
     return Response(status_code=204)
 
 

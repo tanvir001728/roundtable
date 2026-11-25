@@ -2,7 +2,7 @@ from datetime import timedelta
 from typing import Literal
 
 from fastapi import APIRouter
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app import events, issues
@@ -69,9 +69,25 @@ def create_issue(access: CanWrite, body: IssueIn, db: DbSession, clock: ClockDep
 def set_priority(access: CanWrite, issue_id: str, body: PriorityIn, db: DbSession) -> IssueOut:
     issue = _issue(db, access.team.id, issue_id)
     _unsolved(issue)
-    issue.priority = body.priority
+    changed = db.execute(
+        update(m.Issue)
+        .where(m.Issue.id == issue.id, m.Issue.version == body.version, m.Issue.solved_at.is_(None))
+        .values(priority=body.priority, version=m.EDIT_VERSIONS.next_value())
+        .returning(m.Issue.id)
+    ).scalar_one_or_none()
+    if changed is None:
+        db.rollback()
+        current = _issue(db, access.team.id, issue_id)
+        _unsolved(current)
+        now = "removed" if current.priority is None else f"changed to P{current.priority}"
+        raise ApiError(
+            409,
+            "edit_conflict",
+            f"This Issue's priority was {now} while you were choosing, so yours wasn't saved.",
+        )
     events.notify(db, access.team.id, "issues")
     db.commit()
+    db.refresh(issue)
     return issues.to_out(issue, db.get(m.User, issue.owner_id))
 
 
@@ -81,6 +97,7 @@ def solve_issue(access: CanWrite, issue_id: str, body: SolveIn, db: DbSession, c
     _unsolved(issue)
     issue.solved_at = clock.now()
     issue.resolution_note = body.resolution_note
+    issue.version = m.EDIT_VERSIONS.next_value()
     events.notify(db, access.team.id, "issues")
     db.commit()
     return issues.to_out(issue, db.get(m.User, issue.owner_id))

@@ -27,12 +27,13 @@ What was chosen and why. The five decisions the brief asks about are marked brie
 | D21 | Ratings | Attending Admins and Team Members, in Conclude, changeable until the end |
 | D22 | To-Do owners | Any Admin, plus the team's Team Members; Observers own nothing |
 | D23 | Report edge cases | Current week counted; current-quarter Rocks; plain-string sorting |
-| D25 | Score editing | Admins and Team Members edit any of the 13 weeks; empty clears; last save wins |
+| D25 | Score editing | Admins and Team Members edit any of the 13 weeks; empty clears; a save made from an outdated value is refused (D30) |
 | D26 | Make it an Issue | Off-track cells only, re-checked on the server; titled after the Measurable and week; owned by the clicker |
 | D27 | To-Dos on solved Issues | Allowed |
 | D28 | Frontend data | Client components with TanStack Query; types and a client generated from OpenAPI; react-hook-form with zod; npm |
 | D29 | Tests | pytest on real Postgres, Playwright in Docker, `make test` runs everything in Docker, CI on every push |
 | D24 | Seed and reset | Startup seeds only an empty database; `make seed` adds missing seed rows and `make reset` empties and reseeds, both on purpose; the rules report uses its own fresh database |
+| D30 | Bonus work | Lost-update protection for scores and Issue priority, then a note on supporting 1,000 companies |
 
 ## Notes
 
@@ -41,6 +42,7 @@ What was chosen and why. The five decisions the brief asks about are marked brie
 - **D12.** Separate URLs with CORS would work in a browser on the host, because cookies ignore ports. They break inside the Playwright container. There the web app and the API are different hosts (`web`, `api`), so the browser treats them as different sites and refuses the `SameSite=Lax` session cookie. Next.js rewrites would also give one origin, but they can buffer the live stream.
 - **D13.** Over plain HTTP a browser opens at most six connections per site, and each open stream holds one, so a few open tabs can starve every other request. A tab that is hidden closes its stream and reconnects when shown, refetching on reconnect so nothing is missed.
 - **D24.** A restart never changes data. A seed that ran on every start would bring back a seeded score someone had cleared, because clearing a score deletes its row (D8).
+- **D30.** Every score and Issue carries a version number. A save states the version it started from and is applied only if the row still has it; otherwise the API answers 409 and says who changed it to what. Versions come from one shared sequence rather than a counter per row, so a score that is cleared and entered again never reuses an old version, and a stale screen can't match it by accident. Solving an Issue moves its version too.
 - **Seeded rows.** Edit history the seed doesn't have stays empty: a seeded score's `updated_at` and `updated_by`, and a seeded rating's `updated_at`. A check keeps a score's two fields set together. Attendance the seed does have gets the meeting's start as `joined_at`.
 - **Summaries.** The rule that an ended meeting always has a summary arrives in a second migration, together with the code that computes summaries, because the seeded meetings need theirs first.
 - **Migrations.** Written by hand as the single source of truth for constraints, because Alembic's autogenerate misses partial indexes and some checks. `app/models.py` holds only columns and keys.

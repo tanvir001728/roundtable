@@ -21,6 +21,7 @@ export const STATUS_LABELS = { on_track: "on track", off_track: "off track", pen
 const NUMBER = /^-?\d+(\.\d+)?$/;
 
 type Move = 1 | -1;
+type Seen = { value: string; version: number | null };
 
 type Props = {
   teamId: string;
@@ -45,15 +46,15 @@ export function ScoreCell({ teamId, measurable, cell, canWrite, reviewing, editi
     wasEditing.current = editing;
   }, [editing]);
 
-  function finish(value: string, move?: Move): boolean {
+  function finish(value: string, seen: Seen, move?: Move): boolean {
     const trimmed = value.trim();
     if (trimmed !== "" && !NUMBER.test(trimmed)) {
       toast.error("Enter a number, like 12 or 3.5.");
       return false;
     }
-    if (trimmed !== (cell.value ?? "")) {
+    if (trimmed !== seen.value) {
       save.mutate(
-        { measurableId: measurable.id, week: cell.week, value: trimmed },
+        { measurableId: measurable.id, week: cell.week, value: trimmed, version: seen.version },
         { onError: (error) => toast.error(error.message) },
       );
     }
@@ -87,6 +88,7 @@ export function ScoreCell({ teamId, measurable, cell, canWrite, reviewing, editi
         <CellEditor
           label={label}
           initial={cell.value ?? ""}
+          version={cell.version}
           issue={cell.status === "off_track" ? { openId: cell.open_issue_id, title: label } : null}
           onFinish={finish}
           onCancel={() => onDone()}
@@ -131,20 +133,23 @@ export function CellValue({ cell }: { cell: Pick<Schemas["CellOut"], "status" | 
 type EditorProps = {
   label: string;
   initial: string;
+  version: number | null;
   issue: { openId: string | null; title: string } | null;
-  onFinish: (value: string, move?: Move) => boolean;
+  onFinish: (value: string, seen: Seen, move?: Move) => boolean;
   onCancel: () => void;
   onRaiseIssue: () => void;
 };
 
-function CellEditor({ label, initial, issue, onFinish, onCancel, onRaiseIssue }: EditorProps) {
+function CellEditor({ label, initial, version, issue, onFinish, onCancel, onRaiseIssue }: EditorProps) {
+  // What was on screen when editing began; a save from it is refused if someone has saved since.
+  const [seen] = useState<Seen>({ value: initial, version });
   const [value, setValue] = useState(initial);
   const finished = useRef(false);
-  const changed = value.trim() !== initial;
+  const changed = value.trim() !== seen.value;
   const canRaise = issue !== null && issue.openId === null && !changed;
 
   function end(move?: Move) {
-    if (!finished.current) finished.current = onFinish(value, move);
+    if (!finished.current) finished.current = onFinish(value, seen, move);
   }
 
   function raise() {

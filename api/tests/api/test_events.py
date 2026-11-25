@@ -43,12 +43,14 @@ def test_an_event_is_one_sse_message():
 def test_a_committed_write_notifies_and_a_refused_write_does_not(sign_in):
     with listen_connection() as connection:
         refused = sign_in("u5").put(
-            "/api/teams/team_lead/measurables/m1/scores/2026-11-09", json={"value": "3"}
+            "/api/teams/team_lead/measurables/m1/scores/2026-11-09", json={"value": "3", "version": None}
         )
         assert refused.status_code == 403
         assert list(connection.notifies(timeout=0.5)) == []
 
-        sign_in("u2").put("/api/teams/team_lead/measurables/m1/scores/2026-11-09", json={"value": "12"})
+        sign_in("u2").put(
+            "/api/teams/team_lead/measurables/m1/scores/2026-11-09", json={"value": "12", "version": None}
+        )
         events = [json.loads(n.payload) for n in connection.notifies(timeout=2, stop_after=1)]
         assert events == [{"team": "team_lead", "kind": "scores"}]
 

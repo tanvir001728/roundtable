@@ -64,6 +64,7 @@ class CellOut(BaseModel):
     value: Decimal | None
     status: Status
     open_issue_id: str | None
+    version: int | None
 
 
 class ScorecardRowOut(BaseModel):
@@ -83,6 +84,7 @@ class ScorecardOut(BaseModel):
 
 class ScoreIn(BaseModel):
     value: Decimal = Field(allow_inf_nan=False)
+    version: int | None
 
 
 class SourceOut(BaseModel):
@@ -99,6 +101,7 @@ class IssueOut(BaseModel):
     solved_at: UtcDatetime | None
     resolution_note: str | None
     source: SourceOut | None
+    version: int
 
 
 class IssueIn(BaseModel):
@@ -108,6 +111,7 @@ class IssueIn(BaseModel):
 
 class PriorityIn(BaseModel):
     priority: Priority | None
+    version: int
 
 
 class SolveIn(BaseModel):

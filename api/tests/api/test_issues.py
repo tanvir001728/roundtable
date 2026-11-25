@@ -40,10 +40,12 @@ def test_issue_input_is_validated(sign_in):
 
 def test_setting_and_clearing_a_priority_reorders_the_list(sign_in):
     client = sign_in("u2")
-    response = client.patch(f"{ISSUES}/i4", json={"priority": 5})
+    seen = next(i["version"] for i in client.get(ISSUES).json() if i["id"] == "i4")
+    response = client.patch(f"{ISSUES}/i4", json={"priority": 5, "version": seen})
     assert (response.status_code, response.json()["priority"]) == (200, 5)
     assert open_ids(client) == ["i4", "i2", "i1", "i5", "i3"]
-    assert client.patch(f"{ISSUES}/i4", json={"priority": None}).json()["priority"] is None
+    cleared = client.patch(f"{ISSUES}/i4", json={"priority": None, "version": response.json()["version"]})
+    assert cleared.json()["priority"] is None
 
 
 def test_solving_needs_a_note_and_moves_the_issue_to_the_solved_list(sign_in):

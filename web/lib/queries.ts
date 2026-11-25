@@ -40,20 +40,27 @@ type Cell = { measurableId: string; week: string };
 export function useSaveScore(teamId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ measurableId, week, value }: Cell & { value: string }) => {
+    mutationFn: async ({
+      measurableId,
+      week,
+      value,
+      version,
+    }: Cell & { value: string; version: number | null }) => {
       const path = { team_id: teamId, measurable_id: measurableId, week_start: week };
-      return value.trim() === ""
-        ? unwrap(
-            api.DELETE("/api/teams/{team_id}/measurables/{measurable_id}/scores/{week_start}", {
-              params: { path },
-            }),
-          )
-        : unwrap(
-            api.PUT("/api/teams/{team_id}/measurables/{measurable_id}/scores/{week_start}", {
-              params: { path },
-              body: { value: value.trim() },
-            }),
-          );
+      if (value.trim() !== "") {
+        return unwrap(
+          api.PUT("/api/teams/{team_id}/measurables/{measurable_id}/scores/{week_start}", {
+            params: { path },
+            body: { value: value.trim(), version },
+          }),
+        );
+      }
+      if (version === null) return;
+      return unwrap(
+        api.DELETE("/api/teams/{team_id}/measurables/{measurable_id}/scores/{week_start}", {
+          params: { path, query: { version } },
+        }),
+      );
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: ["scorecard", teamId] }),
   });
@@ -101,11 +108,19 @@ export function useCreateIssue(teamId: string) {
 export function useSetPriority(teamId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ issueId, priority }: { issueId: string; priority: number | null }) =>
+    mutationFn: ({
+      issueId,
+      priority,
+      version,
+    }: {
+      issueId: string;
+      priority: number | null;
+      version: number;
+    }) =>
       unwrap(
         api.PATCH("/api/teams/{team_id}/issues/{issue_id}", {
           params: { path: { team_id: teamId, issue_id: issueId } },
-          body: { priority },
+          body: { priority, version },
         }),
       ),
     onSettled: () => queryClient.invalidateQueries({ queryKey: ["issues", teamId] }),

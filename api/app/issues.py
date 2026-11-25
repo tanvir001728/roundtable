@@ -57,4 +57,5 @@ def to_out(issue: m.Issue, owner: m.User) -> IssueOut:
         solved_at=issue.solved_at,
         resolution_note=issue.resolution_note,
         source=source,
+        version=issue.version,
     )

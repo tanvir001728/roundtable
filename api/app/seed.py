@@ -27,7 +27,11 @@ def reset(session: Session) -> None:
     tables = ", ".join(table.name for table in reversed(m.Base.metadata.sorted_tables))
     session.execute(text(f"TRUNCATE {tables} CASCADE"))
     sequences = session.scalars(
-        text("SELECT sequencename FROM pg_sequences WHERE schemaname = current_schema()")
+        # Edit versions never restart, so a version seen before a reset can't match a reseeded row.
+        text(
+            "SELECT sequencename FROM pg_sequences"
+            " WHERE schemaname = current_schema() AND sequencename <> 'edit_versions'"
+        )
     ).all()
     for seq in sequences:
         session.execute(text(f"ALTER SEQUENCE {seq} RESTART"))
