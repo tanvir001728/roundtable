@@ -16,36 +16,56 @@ export function LiveUpdates() {
   const queryClient = useQueryClient();
 
   useEffect(() => {
-    let source: EventSource;
+    let source: EventSource | null = null;
     let retry: ReturnType<typeof setTimeout> | undefined;
     let failures = 0;
 
     function connect() {
-      source = new EventSource(`/api/teams/${teamId}/events`);
+      const stream = new EventSource(`/api/teams/${teamId}/events`);
+      source = stream;
       // The stream opens before the refetch, so a change made while disconnected is never missed.
-      source.onopen = () => {
+      stream.onopen = () => {
         failures = 0;
         queryClient.invalidateQueries({ predicate: (query) => query.queryKey[1] === teamId });
       };
-      source.onerror = () => {
-        if (source.readyState === EventSource.CLOSED) {
-          retry = setTimeout(connect, Math.min(MAX_RETRY_MS, 1000 * 2 ** failures++));
+      stream.onerror = () => {
+        if (stream.readyState === EventSource.CLOSED) {
+          retry = setTimeout(
+            () => {
+              if (!document.hidden) connect();
+            },
+            Math.min(MAX_RETRY_MS, 1000 * 2 ** failures++),
+          );
         }
       };
       for (const [kind, names] of Object.entries(REFETCH)) {
-        source.addEventListener(kind, () => {
+        stream.addEventListener(kind, () => {
           for (const name of names) queryClient.invalidateQueries({ queryKey: [name, teamId] });
         });
       }
-      source.addEventListener("meeting", (event) => {
+      stream.addEventListener("meeting", (event) => {
         queryClient.setQueryData(["meeting", teamId], JSON.parse((event as MessageEvent<string>).data));
       });
     }
 
-    connect();
-    return () => {
+    function disconnect() {
       clearTimeout(retry);
-      source.close();
+      source?.close();
+      source = null;
+    }
+
+    // Over plain HTTP a browser allows six connections per site and each stream holds one,
+    // so a hidden tab gives its stream back and reconnects when shown.
+    function onVisibilityChange() {
+      if (document.hidden) disconnect();
+      else if (!source) connect();
+    }
+
+    if (!document.hidden) connect();
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      disconnect();
     };
   }, [teamId, queryClient]);
 
