@@ -44,4 +44,5 @@ What was chosen and why. The five decisions the brief asks about are marked brie
 - **Migrations.** Written by hand as the single source of truth for constraints, because Alembic's autogenerate misses partial indexes and some checks. `app/models.py` holds only columns and keys.
 - **Ports.** Only the gateway's 8080 is published. The database has no host port, so nothing can clash with other software on the machine; `make psql` opens a SQL prompt.
 - **Container user.** The API runs as a non-root user.
+- **Frontend.** shadcn/ui on Radix, with the neutral theme, light mode only. Pages: `/` (sign-in), `/teams/[teamId]` (Team page), `/teams/[teamId]/meeting`. In development, `make dev` runs `next dev` on the host behind the gateway, so the address, the cookies and the live stream match production.
 - **Naming.** The product is called Roundtable. It avoids Ninety's and EOS's brand names; their terms appear only as feature names, such as Scorecard, Rocks and IDS.
