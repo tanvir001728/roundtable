@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "check": "next typegen && tsc --noEmit && eslint . && prettier --check ."
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.9",

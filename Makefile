@@ -22,7 +22,12 @@ types:
 	cd web && npx openapi-typescript http://localhost:8080/api/openapi.json -o lib/api-types.ts
 
 test:
+	@echo "== API and rule tests"
 	docker compose run --rm --build api-test
+	@echo "== Web types, lint and formatting"
+	docker build --target check web
+	@echo "== Two-browser tests"
+	$(MAKE) e2e
 
 E2E = docker compose -p roundtable-e2e -f docker-compose.yml -f docker-compose.e2e.yml
 
