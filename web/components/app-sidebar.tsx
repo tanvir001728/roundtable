@@ -22,7 +22,10 @@ import { ApiError, type Schemas } from "@/lib/api";
 import { useMe, useSignOut } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 
-const SECTIONS = [{ id: "scorecard", label: "Scorecard" }];
+const SECTIONS = [
+  { id: "scorecard", label: "Scorecard" },
+  { id: "issues", label: "Issues" },
+];
 
 type Me = Schemas["MeOut"];
 

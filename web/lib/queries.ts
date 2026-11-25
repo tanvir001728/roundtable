@@ -76,3 +76,69 @@ export function useMakeIssue(teamId: string) {
     },
   });
 }
+
+export type IssueStatus = "open" | "solved";
+
+export const useIssues = (teamId: string, status: IssueStatus, enabled = true) =>
+  useQuery({
+    queryKey: ["issues", teamId, status],
+    queryFn: () =>
+      unwrap(
+        api.GET("/api/teams/{team_id}/issues", { params: { path: { team_id: teamId }, query: { status } } }),
+      ),
+    enabled,
+  });
+
+export function useCreateIssue(teamId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { title: string; priority: number | null }) =>
+      unwrap(api.POST("/api/teams/{team_id}/issues", { params: { path: { team_id: teamId } }, body })),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ["issues", teamId] }),
+  });
+}
+
+export function useSetPriority(teamId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ issueId, priority }: { issueId: string; priority: number | null }) =>
+      unwrap(
+        api.PATCH("/api/teams/{team_id}/issues/{issue_id}", {
+          params: { path: { team_id: teamId, issue_id: issueId } },
+          body: { priority },
+        }),
+      ),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ["issues", teamId] }),
+  });
+}
+
+export function useSolveIssue(teamId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ issueId, note }: { issueId: string; note: string }) =>
+      unwrap(
+        api.POST("/api/teams/{team_id}/issues/{issue_id}/solve", {
+          params: { path: { team_id: teamId, issue_id: issueId } },
+          body: { resolution_note: note },
+        }),
+      ),
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ["issues", teamId] });
+      queryClient.invalidateQueries({ queryKey: ["scorecard", teamId] });
+    },
+  });
+}
+
+export function useAddTodo(teamId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ issueId, title, ownerId }: { issueId: string; title: string; ownerId: string }) =>
+      unwrap(
+        api.POST("/api/teams/{team_id}/issues/{issue_id}/todos", {
+          params: { path: { team_id: teamId, issue_id: issueId } },
+          body: { title, owner_id: ownerId },
+        }),
+      ),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ["todos", teamId] }),
+  });
+}

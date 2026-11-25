@@ -2,8 +2,14 @@ import type { Schemas } from "./api";
 
 const SHORT_DATE = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 
+const LOCAL_DAY = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" });
+
 export function shortDate(isoDate: string): string {
   return SHORT_DATE.format(new Date(`${isoDate}T00:00:00Z`));
+}
+
+export function localDay(instant: string): string {
+  return LOCAL_DAY.format(new Date(instant));
 }
 
 export function goalText(goal: Schemas["GoalOut"]): string {

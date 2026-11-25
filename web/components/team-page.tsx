@@ -3,6 +3,7 @@
 import { Eye } from "lucide-react";
 import { useParams } from "next/navigation";
 
+import { IssuesSection } from "@/components/issues/issues-section";
 import { ScorecardSection } from "@/components/scorecard/scorecard-section";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useTeam } from "@/lib/queries";
@@ -26,6 +27,7 @@ export function TeamPage() {
         </p>
       )}
       <ScorecardSection teamId={teamId} canWrite={team.data.can_write} />
+      <IssuesSection teamId={teamId} canWrite={team.data.can_write} />
     </div>
   );
 }
