@@ -11,7 +11,7 @@ def test_a_guessed_team_id_looks_exactly_like_a_team_you_cannot_open(sign_in):
     assert (hidden.status_code, hidden.json()) == (missing.status_code, missing.json())
 
 
-def test_an_admin_opens_every_team(sign_in):
+def test_an_admin_opens_every_team_in_their_company(sign_in):
     client = sign_in("u1")
     for team in ("team_lead", "team_ops", "team_sales"):
         assert client.get(f"/api/teams/{team}").status_code == 200
