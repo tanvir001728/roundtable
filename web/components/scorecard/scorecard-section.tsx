@@ -11,8 +11,12 @@ import { cn } from "@/lib/utils";
 
 import { CellValue, ScoreCell, STATUS_STYLES } from "./score-cell";
 
-export function ScorecardSection({ teamId, canWrite }: { teamId: string; canWrite: boolean }) {
+type Props = { teamId: string; canWrite: boolean; inMeeting?: boolean };
+
+export function ScorecardSection({ teamId, canWrite, inMeeting = false }: Props) {
   const scorecard = useScorecard(teamId);
+  const weeks = scorecard.data?.weeks ?? [];
+  const reviewWeek = inMeeting ? weeks[weeks.indexOf(scorecard.data?.current_week ?? "") - 1] : undefined;
   const [editing, setEditing] = useState<string | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const loaded = scorecard.data !== undefined;
@@ -56,8 +60,10 @@ export function ScorecardSection({ teamId, canWrite }: { teamId: string; canWrit
                     className={cn(
                       "px-2 py-2.5 text-right font-medium whitespace-nowrap",
                       week === scorecard.data.current_week && "font-semibold text-foreground",
+                      week === reviewWeek && "border-x-2 border-x-primary/40 font-semibold text-foreground",
                     )}
                   >
+                    {week === reviewWeek && <span className="block text-[10px] text-primary">Reviewing</span>}
                     {shortDate(week)}
                   </th>
                 ))}
@@ -84,6 +90,7 @@ export function ScorecardSection({ teamId, canWrite }: { teamId: string; canWrit
                         measurable={measurable}
                         cell={cell}
                         canWrite={canWrite}
+                        reviewing={cell.week === reviewWeek}
                         editing={editing === key}
                         onEdit={() => setEditing(key)}
                         onDone={(move) => done(key, move)}

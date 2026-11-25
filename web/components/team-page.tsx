@@ -3,10 +3,9 @@
 import { Eye } from "lucide-react";
 import { useParams } from "next/navigation";
 
-import { IssuesSection } from "@/components/issues/issues-section";
+import { IssuesAndTodos } from "@/components/issues-and-todos";
 import { RocksSection } from "@/components/rocks/rocks-section";
 import { ScorecardSection } from "@/components/scorecard/scorecard-section";
-import { TodosSection } from "@/components/todos/todos-section";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useTeam } from "@/lib/queries";
 
@@ -29,10 +28,7 @@ export function TeamPage() {
         </p>
       )}
       <ScorecardSection teamId={teamId} canWrite={team.data.can_write} />
-      <div className="grid items-start gap-6 min-[1440px]:grid-cols-2">
-        <IssuesSection teamId={teamId} canWrite={team.data.can_write} />
-        <TodosSection teamId={teamId} canWrite={team.data.can_write} />
-      </div>
+      <IssuesAndTodos teamId={teamId} canWrite={team.data.can_write} />
       <RocksSection teamId={teamId} />
     </div>
   );

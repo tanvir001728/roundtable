@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ChevronsUpDown, LayoutDashboard, LogOut } from "lucide-react";
+import { Check, ChevronsUpDown, LayoutDashboard, LogIn, LogOut, Play, Presentation } from "lucide-react";
 import Link from "next/link";
 import { useParams, usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
@@ -19,7 +19,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { UserAvatar } from "@/components/user-avatar";
 import { ApiError, type Schemas } from "@/lib/api";
-import { useMe, useSignOut } from "@/lib/queries";
+import { useActiveMeeting, useJoinMeeting, useMe, useSignOut, useStartMeeting, useTeam } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 
 const SECTIONS = [
@@ -47,6 +47,7 @@ export function AppSidebar() {
       wide={
         <>
           <TeamSwitcher me={me.data} teamId={teamId} />
+          <MeetingButton teamId={teamId} me={me.data} />
           <TeamNav teamId={teamId} />
           <div className="mt-auto">
             <AccountMenu me={me.data} />
@@ -56,7 +57,8 @@ export function AppSidebar() {
       narrow={
         <>
           <TeamSwitcher me={me.data} teamId={teamId} compact />
-          <div className="ml-auto">
+          <div className="ml-auto flex items-center gap-2">
+            <MeetingButton teamId={teamId} me={me.data} compact />
             <AccountMenu me={me.data} compact />
           </div>
         </>
@@ -110,10 +112,47 @@ function TeamSwitcher({ me, teamId, compact }: { me: Me; teamId: string; compact
   );
 }
 
+function MeetingButton({ teamId, me, compact }: { teamId: string; me: Me; compact?: boolean }) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const meeting = useActiveMeeting(teamId).data;
+  const canWrite = useTeam(teamId).data?.can_write ?? false;
+  const start = useStartMeeting(teamId);
+  const join = useJoinMeeting(teamId);
+  const href = `/teams/${teamId}/meeting`;
+  const live = meeting && !meeting.ended_at ? meeting : null;
+  if (pathname === href || (!live && !canWrite)) return null;
+
+  const joined = live?.attendees.some((person) => person.id === me.id);
+  const label = !live ? "Start meeting" : joined ? "Back to meeting" : "Join meeting";
+  const Icon = !live ? Play : joined ? Presentation : LogIn;
+  const go = { onSuccess: () => router.push(href), onError: (e: Error) => toast.error(e.message) };
+
+  function act() {
+    if (!live) start.mutate(undefined, go);
+    else if (joined) router.push(href);
+    else join.mutate(live.id, go);
+  }
+
+  return (
+    <Button
+      size={compact ? "icon" : "lg"}
+      className={cn(!compact && "h-10 w-full")}
+      disabled={start.isPending || join.isPending}
+      onClick={act}
+    >
+      <Icon />
+      <span className={cn(compact && "sr-only")}>{label}</span>
+    </Button>
+  );
+}
+
 function TeamNav({ teamId }: { teamId: string }) {
   const pathname = usePathname();
+  const meeting = useActiveMeeting(teamId).data;
   const home = `/teams/${teamId}`;
   const active = pathname === home;
+  const inMeeting = pathname === `${home}/meeting`;
   return (
     <nav aria-label="Team" className="flex flex-col gap-0.5 text-sm">
       <Link
@@ -136,6 +175,23 @@ function TeamNav({ teamId }: { teamId: string }) {
           {section.label}
         </Link>
       ))}
+      <Link
+        href={`${home}/meeting`}
+        aria-current={inMeeting ? "page" : undefined}
+        className={cn(
+          "mt-1 flex items-center gap-2.5 rounded-lg px-2 py-2 font-medium hover:bg-sidebar-accent",
+          inMeeting && "bg-sidebar-accent",
+        )}
+      >
+        <Presentation className={cn("size-4", inMeeting ? "text-primary" : "text-muted-foreground")} />
+        Meeting
+        {meeting && !meeting.ended_at && (
+          <span className="ml-auto flex items-center gap-1.5 text-xs font-normal text-emerald-700">
+            <span aria-hidden className="size-1.5 rounded-full bg-emerald-600" />
+            Live
+          </span>
+        )}
+      </Link>
     </nav>
   );
 }

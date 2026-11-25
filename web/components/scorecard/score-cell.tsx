@@ -27,12 +27,13 @@ type Props = {
   measurable: Schemas["ScorecardRowOut"];
   cell: Schemas["CellOut"];
   canWrite: boolean;
+  reviewing: boolean;
   editing: boolean;
   onEdit: () => void;
   onDone: (move?: Move) => void;
 };
 
-export function ScoreCell({ teamId, measurable, cell, canWrite, editing, onEdit, onDone }: Props) {
+export function ScoreCell({ teamId, measurable, cell, canWrite, reviewing, editing, onEdit, onDone }: Props) {
   const save = useSaveScore(teamId);
   const makeIssue = useMakeIssue(teamId);
   const button = useRef<HTMLButtonElement>(null);
@@ -75,7 +76,13 @@ export function ScoreCell({ teamId, measurable, cell, canWrite, editing, onEdit,
   }
 
   return (
-    <td className={cn("relative h-12 min-w-16 border-l text-right tabular-nums", STATUS_STYLES[cell.status])}>
+    <td
+      className={cn(
+        "relative h-12 min-w-16 border-l text-right tabular-nums",
+        STATUS_STYLES[cell.status],
+        reviewing && "border-x-2 border-x-primary/40",
+      )}
+    >
       {editing ? (
         <CellEditor
           label={label}

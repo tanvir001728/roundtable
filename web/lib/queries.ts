@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { api, toApiError, unwrap } from "./api";
+import { api, type Schemas, toApiError, unwrap } from "./api";
 
 export const useMe = () => useQuery({ queryKey: ["me"], queryFn: () => unwrap(api.GET("/api/me")) });
 
@@ -169,3 +169,62 @@ export const useRocks = (teamId: string) =>
     queryKey: ["rocks", teamId],
     queryFn: () => unwrap(api.GET("/api/teams/{team_id}/rocks", { params: { path: { team_id: teamId } } })),
   });
+
+export type Meeting = Schemas["MeetingStateOut"];
+
+export const useActiveMeeting = (teamId: string) =>
+  useQuery({
+    queryKey: ["meeting", teamId],
+    queryFn: async (): Promise<Meeting | null> => {
+      const { data, error, response } = await api.GET("/api/teams/{team_id}/meetings/active", {
+        params: { path: { team_id: teamId } },
+      });
+      if (response.status === 404) return null;
+      if (!response.ok || !data) throw toApiError(response, error);
+      return data;
+    },
+  });
+
+function useMeetingAction<Input>(teamId: string, request: (input: Input) => Promise<Meeting>) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: request,
+    onSuccess: (meeting) => queryClient.setQueryData(["meeting", teamId], meeting),
+    onError: () => queryClient.invalidateQueries({ queryKey: ["meeting", teamId] }),
+  });
+}
+
+export const useStartMeeting = (teamId: string) =>
+  useMeetingAction(teamId, () =>
+    unwrap(api.POST("/api/teams/{team_id}/meetings", { params: { path: { team_id: teamId } } })),
+  );
+
+export const useJoinMeeting = (teamId: string) =>
+  useMeetingAction(teamId, (meetingId: string) =>
+    unwrap(
+      api.POST("/api/teams/{team_id}/meetings/{meeting_id}/join", {
+        params: { path: { team_id: teamId, meeting_id: meetingId } },
+      }),
+    ),
+  );
+
+export const useAdvanceMeeting = (teamId: string) =>
+  useMeetingAction(
+    teamId,
+    ({ meetingId, from }: { meetingId: string; from: NonNullable<Meeting["section"]> }) =>
+      unwrap(
+        api.POST("/api/teams/{team_id}/meetings/{meeting_id}/advance", {
+          params: { path: { team_id: teamId, meeting_id: meetingId } },
+          body: { from_section: from },
+        }),
+      ),
+  );
+
+export const useEndMeeting = (teamId: string) =>
+  useMeetingAction(teamId, (meetingId: string) =>
+    unwrap(
+      api.POST("/api/teams/{team_id}/meetings/{meeting_id}/end", {
+        params: { path: { team_id: teamId, meeting_id: meetingId } },
+      }),
+    ),
+  );
