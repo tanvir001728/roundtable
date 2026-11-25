@@ -1,0 +1,16 @@
+# A throwaway copy of the stack for the browser tests: its own database and no published ports.
+services:
+  api:
+    environment:
+      SESSION_SECRET: e2e-only-secret
+  gateway:
+    ports: !reset []
+    environment:
+      WEB_UPSTREAM: web:3000
+  e2e:
+    build: ./e2e
+    volumes:
+      - ./e2e/test-results:/e2e/test-results
+    depends_on:
+      gateway:
+        condition: service_started

@@ -1,4 +1,4 @@
-.PHONY: up down reset seed logs psql types test report dev
+.PHONY: up down reset seed logs psql types test e2e report dev
 
 up:
 	docker compose up --build
@@ -23,6 +23,12 @@ types:
 
 test:
 	docker compose run --rm --build api-test
+
+E2E = docker compose -p roundtable-e2e -f docker-compose.yml -f docker-compose.e2e.yml
+
+e2e:
+	@mkdir -p e2e/test-results
+	$(E2E) up --build --attach e2e --exit-code-from e2e e2e; status=$$?; $(E2E) down -v --remove-orphans; exit $$status
 
 report:
 	@docker compose exec -T api python -m app.report $(if $(APP_NOW),--now $(APP_NOW)) < /dev/null
