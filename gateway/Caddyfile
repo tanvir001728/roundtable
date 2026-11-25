@@ -1,8 +1,19 @@
+# Shorter than the servers' 5 s keep-alive, so Caddy never reuses a connection they closed.
+(upstream) {
+	transport http {
+		keepalive 2s
+	}
+}
+
 :8080 {
-    handle /api/* {
-        reverse_proxy api:8000
-    }
-    handle {
-        reverse_proxy {$WEB_UPSTREAM:web:3000}
-    }
+	handle /api/* {
+		reverse_proxy api:8000 {
+			import upstream
+		}
+	}
+	handle {
+		reverse_proxy {$WEB_UPSTREAM:web:3000} {
+			import upstream
+		}
+	}
 }
