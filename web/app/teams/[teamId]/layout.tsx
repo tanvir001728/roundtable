@@ -1,14 +1,16 @@
 import { Suspense } from "react";
 
-import { AppHeader } from "@/components/app-header";
+import { AppSidebar, SidebarFrame } from "@/components/app-sidebar";
 
 export default function TeamLayout({ children }: LayoutProps<"/teams/[teamId]">) {
   return (
-    <>
-      <Suspense fallback={<div className="h-[57px] border-b" />}>
-        <AppHeader />
+    <div className="lg:flex">
+      <Suspense fallback={<SidebarFrame />}>
+        <AppSidebar />
       </Suspense>
-      <main className="mx-auto max-w-6xl px-4 py-6">{children}</main>
-    </>
+      <main className="min-w-0 flex-1 px-4 py-6 lg:px-10 lg:py-10">
+        <div className="mx-auto max-w-6xl">{children}</div>
+      </main>
+    </div>
   );
 }

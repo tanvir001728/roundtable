@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 export const STATUS_STYLES = {
   on_track: "bg-emerald-50 text-emerald-900",
   off_track: "bg-red-50 text-red-900",
-  pending: "bg-muted/50 text-muted-foreground",
+  pending: "bg-pending text-muted-foreground",
 } as const;
 
 const STATUS_LABELS = { on_track: "on track", off_track: "off track", pending: "pending" } as const;
@@ -75,7 +75,7 @@ export function ScoreCell({ teamId, measurable, cell, canWrite, editing, onEdit,
   }
 
   return (
-    <td className={cn("relative h-10 min-w-16 border-l text-right tabular-nums", STATUS_STYLES[cell.status])}>
+    <td className={cn("relative h-12 min-w-16 border-l text-right tabular-nums", STATUS_STYLES[cell.status])}>
       {editing ? (
         <CellEditor
           label={label}

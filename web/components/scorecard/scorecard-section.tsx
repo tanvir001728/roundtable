@@ -1,7 +1,7 @@
 "use client";
 
 import { Flag } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -14,6 +14,12 @@ import { CellValue, ScoreCell, STATUS_STYLES } from "./score-cell";
 export function ScorecardSection({ teamId, canWrite }: { teamId: string; canWrite: boolean }) {
   const scorecard = useScorecard(teamId);
   const [editing, setEditing] = useState<string | null>(null);
+  const scroller = useRef<HTMLDivElement>(null);
+  const loaded = scorecard.data !== undefined;
+
+  useEffect(() => {
+    if (loaded && scroller.current) scroller.current.scrollLeft = scroller.current.scrollWidth;
+  }, [loaded]);
 
   const order = canWrite
     ? (scorecard.data?.measurables.flatMap((m) => m.cells.map((c) => `${m.id}|${c.week}`)) ?? [])
@@ -24,14 +30,14 @@ export function ScorecardSection({ teamId, canWrite }: { teamId: string; canWrit
   }
 
   return (
-    <Card>
+    <Card id="scorecard" className="scroll-mt-6">
       <CardHeader>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <CardTitle>Scorecard</CardTitle>
           <Legend />
         </div>
       </CardHeader>
-      <CardContent className="overflow-x-auto">
+      <CardContent ref={scroller} className="overflow-x-auto">
         {scorecard.isPending && <ScorecardSkeleton />}
         {scorecard.isError && (
           <p className="text-destructive">Couldn&apos;t load the Scorecard. Try refreshing.</p>
@@ -40,14 +46,16 @@ export function ScorecardSection({ teamId, canWrite }: { teamId: string; canWrit
           <table className="w-full border-collapse text-sm">
             <thead>
               <tr className="text-muted-foreground">
-                <th className="sticky left-0 bg-card py-2 pr-4 text-left font-medium">Measurable</th>
+                <th className="sticky left-0 z-10 bg-card py-2.5 pr-4 text-left font-semibold text-foreground">
+                  Measurable
+                </th>
                 {scorecard.data.weeks.map((week) => (
                   <th
                     key={week}
                     scope="col"
                     className={cn(
-                      "px-2 py-2 text-right font-medium whitespace-nowrap",
-                      week === scorecard.data.current_week && "text-foreground",
+                      "px-2 py-2.5 text-right font-medium whitespace-nowrap",
+                      week === scorecard.data.current_week && "font-semibold text-foreground",
                     )}
                   >
                     {shortDate(week)}
@@ -58,7 +66,10 @@ export function ScorecardSection({ teamId, canWrite }: { teamId: string; canWrit
             <tbody>
               {scorecard.data.measurables.map((measurable) => (
                 <tr key={measurable.id} className="border-t">
-                  <th scope="row" className="sticky left-0 bg-card py-2 pr-4 text-left font-normal">
+                  <th
+                    scope="row"
+                    className="sticky left-0 z-10 min-w-36 bg-card py-3 pr-4 text-left font-normal sm:min-w-52"
+                  >
                     <div className="font-medium">{measurable.name}</div>
                     <div className="text-xs text-muted-foreground">
                       {goalText(measurable.goal)} {measurable.unit} · {measurable.owner.name}
