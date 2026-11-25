@@ -142,3 +142,30 @@ export function useAddTodo(teamId: string) {
     onSettled: () => queryClient.invalidateQueries({ queryKey: ["todos", teamId] }),
   });
 }
+
+export const useTodos = (teamId: string) =>
+  useQuery({
+    queryKey: ["todos", teamId],
+    queryFn: () => unwrap(api.GET("/api/teams/{team_id}/todos", { params: { path: { team_id: teamId } } })),
+  });
+
+export function useSetTodoDone(teamId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ todoId, done }: { todoId: string; done: boolean }) => {
+      const params = { params: { path: { team_id: teamId, todo_id: todoId } } };
+      return unwrap(
+        done
+          ? api.POST("/api/teams/{team_id}/todos/{todo_id}/done", params)
+          : api.DELETE("/api/teams/{team_id}/todos/{todo_id}/done", params),
+      );
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ["todos", teamId] }),
+  });
+}
+
+export const useRocks = (teamId: string) =>
+  useQuery({
+    queryKey: ["rocks", teamId],
+    queryFn: () => unwrap(api.GET("/api/teams/{team_id}/rocks", { params: { path: { team_id: teamId } } })),
+  });

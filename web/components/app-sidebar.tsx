@@ -25,6 +25,8 @@ import { cn } from "@/lib/utils";
 const SECTIONS = [
   { id: "scorecard", label: "Scorecard" },
   { id: "issues", label: "Issues" },
+  { id: "todos", label: "To-Dos" },
+  { id: "rocks", label: "Rocks" },
 ];
 
 type Me = Schemas["MeOut"];

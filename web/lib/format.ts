@@ -12,6 +12,11 @@ export function localDay(instant: string): string {
   return LOCAL_DAY.format(new Date(instant));
 }
 
+export function quarterLabel(quarter: string): string {
+  const [year, q] = quarter.split("-");
+  return `${q} ${year}`;
+}
+
 export function goalText(goal: Schemas["GoalOut"]): string {
   switch (goal.type) {
     case "at_least":

@@ -3,8 +3,8 @@
 import type { UseQueryResult } from "@tanstack/react-query";
 import { useState } from "react";
 
+import { ListSkeleton } from "@/components/list-skeleton";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { Schemas } from "@/lib/api";
 import { type IssueStatus, useIssues } from "@/lib/queries";
@@ -21,12 +21,12 @@ export function IssuesSection({ teamId, canWrite }: { teamId: string; canWrite: 
   const solved = useIssues(teamId, "solved", tab === "solved");
 
   function list(query: UseQueryResult<Issue[]>, empty: string) {
-    if (query.isPending) return <IssuesSkeleton />;
+    if (query.isPending) return <ListSkeleton label="Loading the Issues" />;
     if (query.isError)
       return <p className="text-destructive">Couldn&apos;t load the Issues. Try refreshing.</p>;
     if (query.data.length === 0) return <p className="py-4 text-center text-muted-foreground">{empty}</p>;
     return (
-      <ul className="divide-y">
+      <ul className="@container divide-y">
         {query.data.map((issue) => (
           <IssueRow
             key={issue.id}
@@ -75,15 +75,5 @@ export function IssuesSection({ teamId, canWrite }: { teamId: string; canWrite: 
         </CardContent>
       </Tabs>
     </Card>
-  );
-}
-
-function IssuesSkeleton() {
-  return (
-    <div aria-label="Loading the Issues" className="flex flex-col gap-3 py-2">
-      {[0, 1, 2].map((row) => (
-        <Skeleton key={row} className="h-7 w-full" />
-      ))}
-    </div>
   );
 }

@@ -51,7 +51,7 @@ export function IssueRow({ teamId, issue, canWrite, form, onOpen, onClose }: Pro
       )}
       <div className="min-w-0 flex-1 leading-6">
         <span className="mr-2 font-medium">{issue.title}</span>
-        <span className="text-xs text-muted-foreground max-sm:block">
+        <span className="text-xs text-muted-foreground @max-2xl:block">
           {issue.owner.name} · {when}
           {issue.source && " · From Scorecard"}
         </span>
