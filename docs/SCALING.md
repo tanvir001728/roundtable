@@ -82,7 +82,7 @@ Casey's stream can live on any process, because every process listens. At 100 ev
 ## 7. Code changes, in order
 
 1. Look up the time zone from the team's own company. Today `company_zone()` reads the single company row.
-2. Add indexes that lead with `team_id`: open Issues, Measurables and memberships.
+2. Add indexes that lead with `team_id` on Measurables and memberships. Open Issues and To-Dos already have one.
 3. Send the resync hint after a listener reconnects, and add the random reconnect delay in the browser.
 4. Run production on the real clock. APP_NOW stays for demos and tests.
 
