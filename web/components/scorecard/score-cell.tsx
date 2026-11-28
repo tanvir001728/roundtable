@@ -168,7 +168,9 @@ function CellEditor({ label, initial, version, issue, onFinish, onCancel, onRais
           value={value}
           onChange={(event) => setValue(event.target.value)}
           onFocus={(event) => event.target.select()}
-          onBlur={() => end()}
+          onBlur={() => {
+            if (document.hasFocus()) end();
+          }}
           onKeyDown={(event) => {
             if (event.key === "Enter" && event.altKey && canRaise) {
               event.preventDefault();
