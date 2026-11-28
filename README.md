@@ -1,5 +1,7 @@
 # Roundtable
 
+[![test](https://github.com/tanvir001728/roundtable/actions/workflows/test.yml/badge.svg)](https://github.com/tanvir001728/roundtable/actions/workflows/test.yml)
+
 Roundtable is where a leadership team runs its week: one page with the team's Scorecard of weekly numbers, Rocks, To-Dos and Issues, and a live weekly meeting that keeps every browser in sync, from the first agenda item to the closing rating.
 
 Stack: Next.js with TypeScript, shadcn/ui and Tailwind · FastAPI · Postgres with Alembic migrations · a Caddy gateway · Docker Compose.
